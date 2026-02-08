@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>このサーバーはあなたを記録しています</title>
+  <style>
+    body {
+      background: #0f1115;
+      color: #e0e0e0;
+      font-family: monospace;
+      padding: 40px;
+    }
+    .choice {
+      margin-top: 20px;
+      cursor: pointer;
+      color: #7aa2f7;
+    }
+    .choice:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div id="text"></div>
+  <div id="choices"></div>
+
+<script>
+/* ===== 記録系 ===== */
+let playCount = Number(localStorage.getItem("playCount") || 0);
+playCount++;
+localStorage.setItem("playCount", playCount);
+
+let lastChoice = localStorage.getItem("lastChoice");
+let sawServer = localStorage.getItem("sawServer") === "true";
+let sawLog = localStorage.getItem("sawLog") === "true";
+
+/* ===== 現実っぽいログ ===== */
+const now = new Date().toLocaleString();
+const fakeIP = "192.168." + 
+  Math.floor(Math.random()*255) + "." + 
+  Math.floor(Math.random()*255);
+
+const textEl = document.getElementById("text");
+const choicesEl = document.getElementById("choices");
+
+/* ===== スタート（周回演出の心臓部） ===== */
+function start() {
+  if (playCount == 1) {
+    textEl.innerHTML = `
+      サーバールームは冷えている。<br>
+      ファンの音だけが鳴り続けている。<br><br>
+      並んだラックの奥に、1台だけ<br>
+      画面がついている端末がある。<br><br>
+      そこには、このゲームが表示されていた。
+    `;
+  } 
+  else if (playCount < 3) {
+    textEl.innerHTML = `
+      接続ログを確認しました。<br>
+      アクセス回数：${playCount}<br>
+      前回の選択：${lastChoice || "記録なし"}<br><br>
+      時刻：${now}<br>
+      IP：${fakeIP}
+    `;
+  } 
+  else {
+    textEl.innerHTML = `
+      あなたは、もう初回利用者ではありません。<br>
+      このサーバーはあなたを識別しています。<br><br>
+      アクセス回数：${playCount}<br>
+      最終記録：${lastChoice || "不明"}
+    `;
+  }
+
+  showChoices();
+}
+
+/* ===== 選択肢表示（ルート分岐ツリー） ===== */
+function showChoices() {
+  let html = "";
+
+  if (!sawServer) {
+    html += `<div class="choice" onclick="choose('サーバーを調べる')">
+      サーバーを調べる
+    </div>`;
+  }
+
+  if (!sawLog) {
+    html += `<div class="choice" onclick="choose('ログを見る')">
+      ログを見る
+    </div>`;
+  }
+
+  html += `<div class="choice" onclick="choose('何もしない')">
+    何もしない
+  </div>`;
+
+  choicesEl.innerHTML = html;
+}
+
+/* ===== 選択処理 ===== */
+function choose(choice) {
+  lastChoice = choice;
+  localStorage.setItem("lastChoice", choice);
+
+  if (choice === "サーバーを調べる") {
+    sawServer = true;
+    localStorage.setItem("sawServer", true);
+    textEl.innerHTML = `
+      サーバーラックは稼働している。<br>
+      だが、利用者の記録は存在しない。<br><br>
+      あるのは「アクセスログ」だけだ。
+    `;
+  }
+
+  if (choice === "ログを見る") {
+    sawLog = true;
+    localStorage.setItem("sawLog", true);
+    textEl.innerHTML = `
+      ログには、あなたの行動だけが記録されている。<br><br>
+      開始時刻：${now}<br>
+      IP：${fakeIP}<br><br>
+      他の利用者は存在しない。
+    `;
+  }
+
+  if (choice === "何もしない") {
+    textEl.innerHTML = `
+      あなたは何もしなかった。<br>
+      それでも、ログは更新された。
+    `;
+  }
+
+  choicesEl.innerHTML = `
+    <div class="choice" onclick="location.reload()">
+      接続を続ける
+    </div>
+    <div class="choice" onclick="end()">
+      切断する
+    </div>
+  `;
+}
+
+/* ===== エンディング分岐 ===== */
+function end() {
+  if (playCount >= 5 && sawServer && sawLog) {
+    // 真エンド
+    textEl.innerHTML = `
+      【管理者ログ】<br><br>
+      観測対象：あなた<br>
+      状態：管理者権限取得済み<br><br>
+      あなたは利用者ではありません。<br>
+      このサーバーの「管理者」です。
+    `;
+  } 
+  else if (sawLog && !sawServer) {
+    // 考察エンド
+    textEl.innerHTML = `
+      あなたはログだけを見て切断した。<br><br>
+      記録は残った。<br>
+      だが、サーバーの正体は不明のままだ。
+    `;
+  }
+  else {
+    // 通常エンド
+    textEl.innerHTML = `
+      接続を切断しました。<br>
+      しかし、記録は削除されていません。<br><br>
+      このサーバーは、まだ稼働しています。
+    `;
+  }
+
+  choicesEl.innerHTML = "";
+}
+
+start();
+</script>
+</body>
+</html>
